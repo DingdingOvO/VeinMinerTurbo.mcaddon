@@ -25,7 +25,6 @@ const ROOT = __dirname;
 const BP_DIR = path.join(ROOT, 'behavior_pack');
 const ENTRY = path.join(ROOT, 'src', 'main.ts');
 const OUTPUT_DIR = path.join(ROOT, 'upload');
-const DOWNLOAD_DIR = path.join(ROOT, '..', 'download');
 const BP_MANIFEST = path.join(BP_DIR, 'manifest.json');
 
 // ═══════════════════════════════════════
@@ -140,12 +139,6 @@ function packagePacks() {
     );
     const kb = (fs.statSync(mcaddon).size / 1024).toFixed(1);
     console.log(`  ${path.basename(mcaddon)} (${kb} KB)`);
-
-    // Copy to download directory
-    if (!fs.existsSync(DOWNLOAD_DIR)) fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
-    const dlFile = path.join(DOWNLOAD_DIR, `VeinMinerTurbo-${VERSION}.mcaddon`);
-    fs.copyFileSync(mcaddon, dlFile);
-    console.log(`  Copied to download/`);
 }
 
 // ═══════════════════════════════════════

@@ -960,8 +960,12 @@ const NAMES: Record<string, string> = {
     'yellow_wool_stairs': '黄色羊毛楼梯',
 };
 
-/** 取方块中文名，未知方块返回去掉命名空间的原 ID */
-export function blockName(typeId: string): string {
+import type { Player } from '@minecraft/server';
+import { isZhLocale } from '../utils/lang';
+
+/** 取方块显示名：中文客户端用内置中文名，其它语言回退为可读 ID */
+export function blockName(typeId: string, player?: Player): string {
     const key = typeId.replace(/^minecraft:/, '');
+    if (!isZhLocale(player)) return key.replace(/_/g, ' ');
     return NAMES[key] ?? key;
 }

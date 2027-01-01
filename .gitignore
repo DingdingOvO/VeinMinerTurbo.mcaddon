@@ -17,6 +17,3 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Lock files (bun, npm)
-bun.lock
-package-lock.json

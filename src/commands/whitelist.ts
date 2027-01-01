@@ -1,20 +1,12 @@
-/**
- * whitelist.ts — /vm:wl  个人白名单
- *
- *   add|a    [方块]  加（不填 ID 就用瞄准的方块）
- *   remove|r [方块]  移除
- *   list|l           查看
- *   clear|c          清空
- */
-
-import { Player } from '@minecraft/server';
+import type { Player } from '@minecraft/server';
 import {
-    getWhitelist, addToWhitelist, removeFromWhitelist, clearWhitelist, formatWhitelist,
-    WHITELIST_LIMIT,
+    addToWhitelist, clearWhitelist, getWhitelist, removeFromWhitelist,
 } from '../data/Whitelist';
-import { isNoWideBlock } from '../config/admin/GlobalBlacklist';
-import { isForbidden } from '../config';
+import { isLocked, isNoWide } from '../config/lists';
+import { isBuiltinForbidden } from '../config/blocks';
+import { WHITELIST_LIMIT } from '../config/constants';
 import { blockName } from '../data/BlockNames';
+import { isZhLocale, t, tf } from '../utils/lang';
 import { bar, chat, resolveBlock } from './shared';
 
 export function runWhitelist(player: Player, args: string[]): void {
@@ -23,50 +15,53 @@ export function runWhitelist(player: Player, args: string[]): void {
     if (sub === 'list' || sub === 'l' || sub === '') {
         const list = getWhitelist(player);
         if (list.length === 0) {
-            chat(player, '§7白名单是空的，看着方块打 §f/vm:wl a');
+            chat(player, t('cmd.wl.empty', player));
         } else {
-            chat(player, `§f白名单 §7(${list.length}): §a${formatWhitelist(list)}`);
+            const sep = isZhLocale(player) ? '、' : ', ';
+            const names = list.map((id) => blockName(id, player)).join(sep);
+            chat(player, tf('cmd.wl.list', player, list.length, names));
         }
         return;
     }
 
     if (sub === 'clear' || sub === 'c') {
         clearWhitelist(player);
-        bar(player, '§c白名单已清空');
+        bar(player, `§c${t('whitelist.cleared', player)}`);
         return;
     }
 
     if (sub !== 'add' && sub !== 'a' && sub !== 'remove' && sub !== 'r') {
-        bar(player, '§c用法: /vm:wl <add|remove|list|clear> §7· /vm:help wl');
+        bar(player, t('cmd.wl.usage', player));
         return;
     }
 
     const id = resolveBlock(player, args[1] ?? '');
     if (!id) {
-        bar(player, '§c没有瞄准任何方块');
+        bar(player, `§c${t('cmd.no_target', player)}`);
         return;
     }
 
-    if (isForbidden(id)) {
-        bar(player, `§c${blockName(id)} §7已被锁定，连锁不了`);
+    const name = blockName(id, player);
+    if (isBuiltinForbidden(id) || isLocked(id)) {
+        bar(player, tf('cmd.wl.locked', player, name));
         return;
     }
 
     if (sub === 'add' || sub === 'a') {
         const result = addToWhitelist(player, id);
         if (result === 'exists') {
-            bar(player, `§7${blockName(id)} §7已在白名单里`);
+            bar(player, tf('cmd.wl.exists', player, name));
             return;
         }
         if (result === 'full') {
-            bar(player, `§c白名单满了（上限 ${WHITELIST_LIMIT} 种），先 /vm:wl r 删掉一些`);
+            bar(player, tf('cmd.wl.full', player, WHITELIST_LIMIT));
             return;
         }
-        const extra = isNoWideBlock(id) ? '§7· 只能小范围' : '';
-        bar(player, `§f${blockName(id)} §a已加入白名单 ${extra}`);
+        const suffix = isNoWide(id) ? t('cmd.wl.small_only', player) : '';
+        bar(player, tf('cmd.wl.added', player, name) + suffix);
         return;
     }
 
-    const ok = removeFromWhitelist(player, id);
-    bar(player, ok ? `§f${blockName(id)} §c已移出白名单` : `§7${blockName(id)} 不在白名单里`);
+    const removed = removeFromWhitelist(player, id);
+    bar(player, removed ? tf('cmd.wl.removed', player, name) : tf('cmd.wl.not_in', player, name));
 }
